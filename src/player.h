@@ -21,6 +21,8 @@
 #define MORNING_HOUR         8
 #define RELIC_SELL_PRICE     25
 #define RELIC_FIND_CHANCE    20
+#define BASE_ATTACK          5
+#define BASE_DEFENSE         2
 
 typedef enum {
     ITEM_EMPTY = 0,
@@ -46,9 +48,9 @@ typedef enum {
 
 typedef enum {
     RELIC_NONE = 0,
-    RELIC_GREED,   /* Кольцо жадности */
-    RELIC_SPEED,   /* Сапоги-скороходы */
-    RELIC_TROLL,   /* Камень тролля */
+    RELIC_GREED,
+    RELIC_SPEED,
+    RELIC_TROLL,
     RELIC_COUNT
 } RelicEffect;
 
@@ -65,6 +67,8 @@ typedef struct {
     int         max_stamina;
     int         gold;
     int         x, y;
+    int         attack;
+    int         defense;
     ItemType    inventory[INVENTORY_SIZE];
     Relic       active_relic;
 } Player;

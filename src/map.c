@@ -1,5 +1,9 @@
 #include "map.h"
 #include "utils.h"
+#include "entity.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
 Map* map_create(int height, int width) {
     Map* m = (Map*)malloc(sizeof(Map));
@@ -34,9 +38,8 @@ Map* map_create(int height, int width) {
 void map_free(Map* m) {
     if (m == NULL) return;
     if (m->cells) {
-        for (int i = 0; i < m->height; i++) {
+        for (int i = 0; i < m->height; i++)
             free(m->cells[i]);
-        }
         free(m->cells);
     }
     printf("Память структуры по адресу %p освобождена\n", (void*)m);
@@ -44,7 +47,6 @@ void map_free(Map* m) {
 }
 
 void map_generate_floor(Map* m, int* player_x, int* player_y) {
-
     int mid = m->is_vertical ? m->width / 2 : m->height / 2;
 
     for (int y = 0; y < m->height; y++)
@@ -61,24 +63,12 @@ void map_generate_floor(Map* m, int* player_x, int* player_y) {
     }
 
     if (m->is_vertical) {
-        int mid = m->width / 2;
-        for (int y = 2; y < m->height - 2; y++)
-            for (int x = 2; x < m->width; x++) {
-                int r = rand() % 10;
-                if (r == 0)      m->cells[y][x] = SYM_TREE;
-                else if (r == 1) m->cells[y][x] = SYM_ROCK;
-            }
+        mid = m->width / 2;
         for (int y = 0; y < m->height; y++)
             m->cells[y][mid] = SYM_WALL;
     }
     else {
-        int mid = m->height / 2;
-        for (int y = 2; y < m->height; y++)
-            for (int x = 2; x < m->width - 2; x++) {
-                int r = rand() % 10;
-                if (r == 0)      m->cells[y][x] = SYM_TREE;
-                else if (r == 1) m->cells[y][x] = SYM_ROCK;
-            }
+        mid = m->height / 2;
         for (int x = 0; x < m->width; x++)
             m->cells[mid][x] = SYM_WALL;
     }
@@ -87,7 +77,8 @@ void map_generate_floor(Map* m, int* player_x, int* player_y) {
     do {
         x = 1 + rand() % (m->width - 2);
         y = 1 + rand() % (m->height - 2);
-    } while (m->cells[y][x] != SYM_FLOOR || (m->is_vertical ? (x >= mid) : (y >= mid)));
+    } while (m->cells[y][x] != SYM_FLOOR ||
+        (m->is_vertical ? (x >= mid) : (y >= mid)));
     *player_x = x;
     *player_y = y;
     m->under = SYM_LADDER_DOWN;
@@ -96,7 +87,8 @@ void map_generate_floor(Map* m, int* player_x, int* player_y) {
     do {
         x = 1 + rand() % (m->width - 2);
         y = 1 + rand() % (m->height - 2);
-    } while (m->cells[y][x] != SYM_FLOOR || (m->is_vertical ? (x >= mid) : (y >= mid)));
+    } while (m->cells[y][x] != SYM_FLOOR ||
+        (m->is_vertical ? (x >= mid) : (y >= mid)));
     m->cells[y][x] = SYM_SWITCH;
 
     do {
@@ -156,6 +148,57 @@ static void handle_relic_find(Player* p) {
     }
 }
 
+static void write_adventure_diary(const Player* p, int day, int floor,
+    int resources, int monsters, int emergency) {
+    FILE* f = fopen("diary.txt", "a");
+    if (!f) return;
+    fprintf(f, "===== Отчёт о вылазке =====\n");
+    fprintf(f, "Герой: %s | День: %d | Этаж: %d\n", p->name, day, floor);
+    fprintf(f, "Добыто ресурсов: %d | Побеждено монстров: %d\n",
+        resources, monsters);
+    fprintf(f, "Исход: %s\n",
+        emergency ? "Обморок / эвакуация" : "Успешный возврат");
+    fprintf(f, "===========================\n\n");
+    fclose(f);
+}
+
+static void render(const Map* m, const Player* p, const FloorEntities* fe,
+    int hour, const char* last_event) {
+    int mid = m->is_vertical ? m->width / 2 : m->height / 2;
+
+    printf("\n=== Башня: этаж %d ===\n", m->floor);
+    for (int y = 0; y < m->height; y++) {
+        for (int x = 0; x < m->width; x++) {
+            char c;
+            int hidden = m->wall_active &&
+                ((m->is_vertical && x > mid) ||
+                    (!m->is_vertical && y > mid));
+            if (hidden) {
+                int mx = m->is_vertical ? (m->width - 1 - x) : x;
+                int my = m->is_vertical ? y : (m->height - 1 - y);
+                c = m->cells[my][mx];
+            }
+            else {
+                c = m->cells[y][x];
+            }
+            printf("%c ", c);
+        }
+        printf("\n");
+    }
+
+    printf("HP: %d/%d | Вын: %d/%d | ATK:%d DEF:%d | Золото: %d | Этаж: %d | %02d:00\n",
+        p->hp, p->max_hp, p->stamina, p->max_stamina,
+        p->attack, p->defense, p->gold, m->floor, hour);
+    if (p->active_relic.effect != RELIC_NONE)
+        printf("Талисман: %s\n", p->active_relic.name);
+    if (fe)
+        printf("Гнев природы: %d%% (%d/%d ресурсов)\n",
+            fe->nature_wrath, fe->resources_killed, fe->resources_total);
+    printf("Последнее событие: %s\n",
+        (last_event && last_event[0]) ? last_event : "—");
+    printf("W/A/S/D - ходить, Q - сбежать (на %c)\n", SYM_LADDER_DOWN);
+}
+
 void adventure_run(GameState* gs) {
     if (gs == NULL || gs->player == NULL) {
         printf("Сначала создайте персонажа!\n");
@@ -178,41 +221,33 @@ void adventure_run(GameState* gs) {
     if (m == NULL) return;
     gs->map = m;
 
+    FloorEntities* fe = floor_entities_create();
+    if (!fe) {
+        map_free(m);
+        gs->map = NULL;
+        return;
+    }
+
+    int heal_factor = 1;
     map_generate_floor(m, &p->x, &p->y);
+    if (!entities_spawn(fe, m->cells, m->height, m->width, m->floor, heal_factor)) {
+        floor_entities_free(fe);
+        map_free(m);
+        gs->map = NULL;
+        return;
+    }
+    m->cells[p->y][p->x] = SYM_PLAYER;
 
     int emergency = 0;
+    int total_res = 0, total_mon = 0;
+    char last_event[LAST_EVENT_LEN] = "Вы вошли в башню.";
+    int next_heal = 1;
 
     while (1) {
-        printf("\n=== Башня: этаж %d ===\n", m->floor);
-        int mid = m->is_vertical ? m->width / 2 : m->height / 2;
+        /* RENDER */
+        render(m, p, fe, gs->current_hour, last_event);
 
-        for (int y = 0; y < m->height; y++) {
-            for (int x = 0; x < m->width; x++) {
-                char c;
-                int hidden = m->wall_active &&
-                    ((m->is_vertical && x > mid) ||
-                        (!m->is_vertical && y > mid));
-                if (hidden) {
-                    int mid_x = m->is_vertical ? (m->width - 1 - x) : x;
-                    int mid_y = m->is_vertical ? y : (m->height - 1 - y);
-                    c = m->cells[mid_y][mid_x];
-                }
-                else {
-                    c = m->cells[y][x];
-                }
-                printf("%c ", c);
-            }
-            printf("\n");
-        }
-
-        printf("HP: %d/%d | Выносливость: %d/%d | Золото: %d | Этаж: %d | Время: %02d:00\n",
-            p->hp, p->max_hp, p->stamina, p->max_stamina,
-            p->gold, m->floor, gs->current_hour);
-        if (p->active_relic.effect != RELIC_NONE) {
-            printf("Талисман: %s\n", p->active_relic.name);
-        }
-        printf("W/A/S/D - ходить, Q - сбежать (только на %c)\n", SYM_LADDER_DOWN);
-
+        /* INPUT */
         char move;
         printf("Ваш ход: ");
         if (scanf(" %c", &move) != 1) {
@@ -229,49 +264,68 @@ void adventure_run(GameState* gs) {
 
         if (dir == DIR_QUIT) {
             if (m->under == SYM_LADDER_DOWN) {
-                printf("\nВы успешно сбежали домой! Всё заработанное золото при вас.\n");
+                printf("\nВы успешно сбежали домой!\n");
+                strcpy(last_event, "Успешный выход.");
                 break;
             }
-            else {
-                printf("\nВыход работает только на лестнице вниз (%c)!\n",
-                    SYM_LADDER_DOWN);
-                continue;
-            }
+            printf("\nВыход только на лестнице вниз (%c)!\n", SYM_LADDER_DOWN);
+            continue;
         }
         if (dir == DIR_NONE) {
             printf("Используйте W, A, S, D или Q!\n");
             continue;
         }
 
-        int new_x = p->x;
-        int new_y = p->y;
-        switch (dir) {
-        case DIR_UP:    new_y--; break;
-        case DIR_DOWN:  new_y++; break;
-        case DIR_LEFT:  new_x--; break;
-        case DIR_RIGHT: new_x++; break;
-        default: break;
-        }
+        /* UPDATE */
+        int nx = p->x, ny = p->y;
+        if (dir == DIR_UP)    ny--;
+        if (dir == DIR_DOWN)  ny++;
+        if (dir == DIR_LEFT)  nx--;
+        if (dir == DIR_RIGHT) nx++;
 
-        if (new_x < 0 || new_x >= m->width || new_y < 0 || new_y >= m->height) {
-            printf("Край карты. Попробуйте другое направление.\n");
+        if (nx < 0 || nx >= m->width || ny < 0 || ny >= m->height) {
+            printf("Край карты.\n");
             continue;
         }
 
-        char cell = m->cells[new_y][new_x];
-        if (cell == SYM_WALL || cell == SYM_TREE || cell == SYM_ROCK) {
-            printf("Нельзя пройти сквозь препятствие.\n");
+        if (m->cells[ny][nx] == SYM_WALL) {
+            printf("Нельзя пройти сквозь стену.\n");
             continue;
+        }
+
+        int eidx = entity_at(fe, nx, ny);
+        if (eidx >= 0) {
+            Entity* e = &fe->entities[eidx];
+            int was_heal = (e->type == ENT_HEAL);
+
+            int die = entity_interact(fe, eidx, p, m->cells,
+                gs->item_names, last_event);
+
+            nature_try_spawn_ents(fe, m->cells, m->height, m->width, m->floor);
+
+            if (die || p->hp <= 0) {
+                emergency = 1;
+                break;
+            }
+
+            if (!was_heal || e->is_alive) {
+                if (p->stamina <= 0) {
+                    emergency = 1;
+                    strcpy(last_event, "Выносливость исчерпана.");
+                    break;
+                }
+                continue;
+            }
         }
 
         m->cells[p->y][p->x] = m->under;
-        p->x = new_x;
-        p->y = new_y;
+        p->x = nx;
+        p->y = ny;
         m->under = m->cells[p->y][p->x];
+        if (m->under == SYM_PLAYER) m->under = SYM_FLOOR;
         m->cells[p->y][p->x] = SYM_PLAYER;
 
-        int cost = step_stamina_cost(p);
-        p->stamina -= cost;
+        p->stamina -= step_stamina_cost(p);
         if (p->stamina < 0) p->stamina = 0;
 
         if (p->active_relic.effect == RELIC_TROLL) {
@@ -281,6 +335,7 @@ void adventure_run(GameState* gs) {
 
         if (m->under == SYM_SWITCH) {
             printf("\n*ЩЕЛК* Стена посередине исчезла!\n");
+            strcpy(last_event, "Переключатель. Стена исчезла.");
             m->wall_active = 0;
             if (m->is_vertical) {
                 int mid = m->width / 2;
@@ -297,9 +352,15 @@ void adventure_run(GameState* gs) {
 
         if (m->under == SYM_LADDER_UP) {
             printf("\nВы поднялись на следующий этаж!\n");
+            strcpy(last_event, "Поднялись на следующий этаж.");
 
-            int fcost = floor_stamina_cost(p);
-            p->stamina -= fcost;
+            total_res += fe->resources_killed;
+            total_mon += fe->monsters_killed;
+            next_heal = nature_next_heal_factor(fe);
+            if (next_heal > 1)
+                printf("Природа довольна! Больше целебных кустов на след. этаже.\n");
+
+            p->stamina -= floor_stamina_cost(p);
             if (p->stamina < 0) p->stamina = 0;
 
             gs->current_hour++;
@@ -311,12 +372,10 @@ void adventure_run(GameState* gs) {
             int reward = floor_gold_reward(p, m->floor);
             p->gold += reward;
             printf("Вы получили %d золота за этаж %d!\n", reward, m->floor);
-
             handle_relic_find(p);
 
             m->floor++;
 
-            /* Освобождаем старые клетки и выделяем новые */
             for (int i = 0; i < m->height; i++) free(m->cells[i]);
             free(m->cells);
             m->cells = NULL;
@@ -327,47 +386,65 @@ void adventure_run(GameState* gs) {
             m->wall_active = 1;
 
             m->cells = (char**)malloc(m->height * sizeof(char*));
-            if (m->cells == NULL) {
+            if (!m->cells) {
                 printf("Ошибка памяти!\n");
                 emergency = 1;
                 break;
             }
-            int rows_ok = 1;
+            int ok = 1;
             for (int i = 0; i < m->height; i++) {
                 m->cells[i] = (char*)malloc(m->width * sizeof(char));
-                if (m->cells[i] == NULL) {
+                if (!m->cells[i]) {
                     for (int j = 0; j < i; j++) free(m->cells[j]);
                     free(m->cells);
                     m->cells = NULL;
-                    printf("Ошибка памяти!\n");
-                    rows_ok = 0;
+                    ok = 0;
                     emergency = 1;
                     break;
                 }
             }
-            if (!rows_ok) break;
+            if (!ok) break;
 
             map_generate_floor(m, &p->x, &p->y);
+            if (!entities_spawn(fe, m->cells, m->height, m->width,
+                m->floor, next_heal)) {
+                emergency = 1;
+                break;
+            }
+            m->cells[p->y][p->x] = SYM_PLAYER;
         }
 
         if (p->stamina <= 0 || gs->current_hour == NIGHT_HOUR) {
             emergency = 1;
             printf("\n*** Вы падаете без сил! ***\n");
             if (gs->current_hour == NIGHT_HOUR)
-                printf("Наступила ночь (02:00).\n");
+                strcpy(last_event, "Наступила ночь (02:00).");
             else
-                printf("Выносливость исчерпана.\n");
+                strcpy(last_event, "Выносливость исчерпана.");
             break;
         }
     }
 
+    total_res += fe->resources_killed;
+    total_mon += fe->monsters_killed;
+
     if (emergency) {
         int lost = p->gold / 2;
         p->gold -= lost;
-        printf("Спасательная служба доставила вас домой, забрав %d золота.\n", lost);
+        printf("Спасатели доставили вас домой, забрав %d золота.\n", lost);
         printf("Осталось золота: %d\n", p->gold);
+        p->hp = p->max_hp / 2;
+        if (p->hp < 1) p->hp = 1;
+        p->stamina = p->max_stamina / 2;
+        gs->current_day++;
+        gs->current_hour = MORNING_HOUR;
     }
 
+    write_adventure_diary(p, gs->current_day, m->floor,
+        total_res, total_mon, emergency);
+    printf("Отчёт о вылазке записан в diary.txt\n");
+
+    floor_entities_free(fe);
     map_free(m);
     gs->map = NULL;
 }

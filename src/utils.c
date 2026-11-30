@@ -22,7 +22,7 @@ int items_catalog(char names[MAX_ITEMS][MAX_NAME_LEN]) {
     }
 
     FILE* file = fopen("items.txt", "r");
-    if (file == NULL) file = fopen("data/items.txt", "r");
+    if (file == NULL) file = fopen("src/items.txt", "r");
     if (file == NULL) {
         printf("Предупреждение: файл items.txt не найден! Каталог по умолчанию.\n");
         return 0;
@@ -105,7 +105,7 @@ int process_quests_to_streams(FILE* out_screen, FILE* out_file,
     const ItemType inv[], int inv_size,
     char item_names[MAX_ITEMS][MAX_NAME_LEN]) {
     FILE* file = fopen(filename, "r");
-    if (file == NULL) file = fopen("data/input.txt", "r");
+    if (file == NULL) file = fopen("src/input.txt", "r");
     if (file == NULL) return -1;
 
     fprintf(out_screen, "=== Доска объявлений (день %d) ===\n", current_day);

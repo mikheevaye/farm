@@ -24,6 +24,8 @@ Player* player_create(void) {
     p->gold = 0;
     p->x = 0;
     p->y = 0;
+    p->attack = BASE_ATTACK;
+    p->defense = BASE_DEFENSE;
 
     for (int i = 0; i < INVENTORY_SIZE; i++) {
         p->inventory[i] = ITEM_EMPTY;
@@ -41,8 +43,8 @@ Player* player_create(void) {
     p->active_relic.effect = RELIC_NONE;
     strcpy(p->active_relic.name, "Нет");
 
-    printf("Персонаж «%s» создан! HP=%d, Стамина=%d\n",
-        p->name, p->hp, p->stamina);
+    printf("Персонаж «%s» создан! HP=%d, Стамина=%d, Атака=%d, Защита=%d\n",
+        p->name, p->hp, p->stamina, p->attack, p->defense);
     return p;
 }
 
@@ -66,6 +68,8 @@ void player_print_card(const Player* p, int day, int hour,
     printf("Имя:           %s\n", p->name);
     printf("Здоровье:      %d / %d\n", p->hp, p->max_hp);
     printf("Выносливость:  %d / %d\n", p->stamina, p->max_stamina);
+    printf("Атака:         %d\n", p->attack);
+    printf("Защита:        %d\n", p->defense);
     printf("Золото:        %d\n", p->gold);
     printf("Координаты:    (%d, %d)\n", p->x, p->y);
     printf("Игровое время: День %d, %02d:00\n", day, hour);
