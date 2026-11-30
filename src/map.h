@@ -11,6 +11,9 @@
 #define SYM_SWITCH      'P'
 #define SYM_TREE        'T'
 #define SYM_ROCK        'R'
+#define SYM_HEAL        '+'
+#define SYM_MONSTER     'M'
+#define SYM_ENT         'E'
 
 typedef struct {
     char** cells;
@@ -22,7 +25,6 @@ typedef struct {
     char   under;
 } Map;
 
-/* Состояние игры */
 typedef struct {
     Player* player;
     Map* map;

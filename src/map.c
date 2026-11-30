@@ -293,31 +293,6 @@ void adventure_run(GameState* gs) {
             continue;
         }
 
-        int eidx = entity_at(fe, nx, ny);
-        if (eidx >= 0) {
-            Entity* e = &fe->entities[eidx];
-            int was_heal = (e->type == ENT_HEAL);
-
-            int die = entity_interact(fe, eidx, p, m->cells,
-                gs->item_names, last_event);
-
-            nature_try_spawn_ents(fe, m->cells, m->height, m->width, m->floor);
-
-            if (die || p->hp <= 0) {
-                emergency = 1;
-                break;
-            }
-
-            if (!was_heal || e->is_alive) {
-                if (p->stamina <= 0) {
-                    emergency = 1;
-                    strcpy(last_event, "Выносливость исчерпана.");
-                    break;
-                }
-                continue;
-            }
-        }
-
         m->cells[p->y][p->x] = m->under;
         p->x = nx;
         p->y = ny;
@@ -357,9 +332,6 @@ void adventure_run(GameState* gs) {
             total_res += fe->resources_killed;
             total_mon += fe->monsters_killed;
             next_heal = nature_next_heal_factor(fe);
-            if (next_heal > 1)
-                printf("Природа довольна! Больше целебных кустов на след. этаже.\n");
-
             p->stamina -= floor_stamina_cost(p);
             if (p->stamina < 0) p->stamina = 0;
 
@@ -443,8 +415,6 @@ void adventure_run(GameState* gs) {
     write_adventure_diary(p, gs->current_day, m->floor,
         total_res, total_mon, emergency);
     printf("Отчёт о вылазке записан в diary.txt\n");
-
-    floor_entities_free(fe);
     map_free(m);
     gs->map = NULL;
 }
