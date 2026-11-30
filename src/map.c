@@ -191,6 +191,11 @@ static void render(const Map* m, const Player* p, const FloorEntities* fe,
         p->attack, p->defense, p->gold, m->floor, hour);
     if (p->active_relic.effect != RELIC_NONE)
         printf("Талисман: %s\n", p->active_relic.name);
+    if (fe)
+        printf("Гнев природы: %d%% (%d/%d ресурсов)\n",
+            fe->nature_wrath, fe->resources_killed, fe->resources_total);
+    printf("Последнее событие: %s\n",
+        (last_event && last_event[0]) ? last_event : "—");
     printf("W/A/S/D - ходить, Q - сбежать (на %c)\n", SYM_LADDER_DOWN);
 }
 
