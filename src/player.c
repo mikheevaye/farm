@@ -1,5 +1,6 @@
 #include "player.h"
 #include "utils.h"
+#include "save.h"
 
 Player* player_create(void) {
     Player* p = (Player*)malloc(sizeof(Player));
@@ -43,6 +44,19 @@ Player* player_create(void) {
     p->active_relic.effect = RELIC_NONE;
     strcpy(p->active_relic.name, "Нет");
 
+    /* НОВОЕ: обнуляем статистику */
+    p->stats.total_steps = 0;
+    p->stats.collected_resources = 0;
+    p->stats.heals_collected = 0;
+    p->stats.monsters_killed = 0;
+    p->stats.max_floor = 0;
+    p->stats.max_damage_dealt = 0;
+    p->stats.max_damage_taken = 0;
+    p->stats.min_floor_time_sec = 0.0;
+    p->stats.total_play_time_sec = 0.0;
+
+    p->session_start = time(NULL);
+
     printf("Персонаж «%s» создан! HP=%d, Стамина=%d, Атака=%d, Защита=%d\n",
         p->name, p->hp, p->stamina, p->attack, p->defense);
     return p;
@@ -50,6 +64,12 @@ Player* player_create(void) {
 
 void player_free(Player* p) {
     if (p == NULL) return;
+
+    /* НОВОЕ: перед освобождением дописываем время сессии и печатаем статистику */
+    time_t now = time(NULL);
+    p->stats.total_play_time_sec += difftime(now, p->session_start);
+    print_stats(p);
+
     printf("Память структуры по адресу %p освобождена\n", (void*)p);
     free(p);
 }
@@ -184,10 +204,10 @@ void player_clear_relic(Player* p) {
 void player_print_relic(const Player* p) {
     if (p == NULL) return;
     if (p->active_relic.effect == RELIC_NONE) {
-        printf("Талисман:      нет\n");
+        printf("Талисман: нет\n");
     }
     else {
-        printf("Талисман:      %s (%s)\n",
+        printf("Талисман: %s (%s)\n",
             p->active_relic.name,
             relic_effect_description(p->active_relic.effect));
     }
