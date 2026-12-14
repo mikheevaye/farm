@@ -73,6 +73,18 @@ typedef struct {
     Relic       active_relic;
 } Player;
 
+typedef struct {
+    int    total_steps;
+    int    resources_gathered;
+    int    heals_collected;
+    int    monsters_killed;
+    int    max_floor;
+    int    max_damage_dealt;
+    int    max_damage_taken;
+    double min_floor_time_sec;
+    double total_play_time_sec;
+} Stats;
+
 Player* player_create(void);
 void    player_free(Player* p);
 
