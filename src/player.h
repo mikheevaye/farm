@@ -75,7 +75,7 @@ typedef struct {
 
 typedef struct {
     int    total_steps;
-    int    resources_gathered;
+    int    collected_resources;
     int    heals_collected;
     int    monsters_killed;
     int    max_floor;
