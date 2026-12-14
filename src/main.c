@@ -150,6 +150,12 @@ static void create_or_recreate_player(GameState* gs) {
         printf("Не удалось создать персонажа!\n");
 }
 
+static int ends_with_bin(const char* s) {
+    size_t n = strlen(s);
+    if (n < 4) return 0;
+    return strcmp(s + n - 4, ".bin") == 0;
+}
+
 int main(int argc, char* argv[]) {
 #ifdef _WIN32
     SetConsoleOutputCP(CP_UTF8);
