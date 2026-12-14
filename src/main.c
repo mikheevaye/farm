@@ -14,6 +14,7 @@
 static void print_main_menu(const char* name) {
     printf("\n============= Меню (%s) =============\n",
         name ? name : "нет персонажа");
+
     printf("[0] Выход\n");
     printf("[1] Создать / пересоздать персонажа\n");
     printf("[2] Карточка персонажа\n");
@@ -23,6 +24,10 @@ static void print_main_menu(const char* name) {
     printf("[6] Расшифровать записи (квесты)\n");
     printf("[7] Снять талисман\n");
     printf("[8] Отправиться в приключение\n");
+    printf("[S] Сохранить (текст + бинарник)\n");
+    printf("[B] Загрузить save.bin\n");
+    printf("[L] Загрузить save.txt\n");
+    printf("[P] Показать статистику\n");
     printf("=====================================\n");
     printf("Что хотите сделать?: ");
 }
@@ -144,7 +149,7 @@ static void create_or_recreate_player(GameState* gs) {
         printf("Не удалось создать персонажа!\n");
 }
 
-int main(void) {
+int main(int argc, char* argv[]) {
 #ifdef _WIN32
     SetConsoleOutputCP(CP_UTF8);
     SetConsoleCP(CP_UTF8);
@@ -159,15 +164,56 @@ int main(void) {
     gs.current_hour = MORNING_HOUR;
     items_catalog(gs.item_names);
 
-    printf("Добро пожаловать в «Весёлый фермер» (ЛР №6, вариант 5 — Гнев Природы)!\n");
-    printf("Сначала создайте персонажа (пункт 1).\n");
+    printf("Добро пожаловать в «Весёлый фермер» (ЛР №7, вариант 9 — Бинарная сериализация)!\n");
+
+    /* ЛР №7: быстрая загрузка через аргумент командной строки */
+    if (argc > 1) {
+        printf("Пытаюсь загрузить профиль из %s...\n", argv[1]);
+        int ok;
+        if (ends_with_bin(argv[1]))
+            ok = load_bin(&gs, argv[1]);
+        else
+            ok = load_text(&gs, argv[1]);
+
+        if (!ok)
+            printf("Не удалось загрузить — запускаемся в обычном режиме.\n");
+    }
+    else {
+        printf("Сначала создайте персонажа (пункт 1) или загрузите (L/B).\n");
+    }
 
     int choice = -1;
     while (choice != 0) {
         const char* pname = gs.player ? gs.player->name : NULL;
         print_main_menu(pname);
 
-        if (!fool_check(scanf("%d", &choice))) continue;
+        char cmd[16];
+        if (scanf("%15s", cmd) != 1) {
+            int ch; while ((ch = getchar()) != '\n' && ch != EOF);
+            continue;
+        }
+        int ch; while ((ch = getchar()) != '\n' && ch != EOF);
+
+        if (cmd[0] == 'S' || cmd[0] == 's') {
+            if (!gs.player) { printf("Нет персонажа!\n"); continue; }
+            save_both(&gs);
+            continue;
+        }
+        if (cmd[0] == 'L' || cmd[0] == 'l') {
+            load_text(&gs, SAVE_TEXT_FILE);
+            continue;
+        }
+        if (cmd[0] == 'B' || cmd[0] == 'b') {
+            load_bin(&gs, SAVE_BIN_FILE);
+            continue;
+        }
+        if (cmd[0] == 'P' || cmd[0] == 'p') {
+            if (!gs.player) { printf("Нет персонажа!\n"); continue; }
+            print_stats(gs.player);
+            continue;
+        }
+
+        choice = atoi(cmd);
 
         if (choice >= 2 && choice <= 8 && gs.player == NULL) {
             printf("Сначала создайте персонажа (пункт 1)!\n");
