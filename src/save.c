@@ -42,7 +42,7 @@ int save_text(const GameState* gs, const char* filename) {
     fprintf(f, "%d %d\n", p->x, p->y);
     fprintf(f, "%d %d\n", p->attack, p->defense);
 
-    /* инвентарь — 10 чисел в строку */
+    // инвентарь
     for (int i = 0; i < INVENTORY_SIZE; i++)
         fprintf(f, "%d ", (int)p->inventory[i]);
     fprintf(f, "\n");
@@ -50,7 +50,7 @@ int save_text(const GameState* gs, const char* filename) {
     fprintf(f, "%d\n", (int)p->active_relic.effect);
     fprintf(f, "%s\n", p->active_relic.name);
 
-    /* статистика */
+    // статистика
     fprintf(f, "%d %d %d %d %d\n",
         p->stats.total_steps,
         p->stats.collected_resources,
@@ -64,12 +64,94 @@ int save_text(const GameState* gs, const char* filename) {
         p->stats.min_floor_time_sec,
         p->stats.total_play_time_sec);
 
-    /* игровое время */
+    // игровое время
     fprintf(f, "%d %d\n", gs->current_day, gs->current_hour);
     fprintf(f, "END\n");
 
     fclose(f);
     printf("Текст сохранён в %s\n", filename);
+    return 1;
+}
+
+int load_text(GameState* gs, const char* filename) {
+    if (!gs) return 0;
+
+    FILE* f = fopen(filename, "r");
+    if (!f) {
+        printf("Файл %s не найден!\n", filename);
+        return 0;
+    }
+
+    char word[64];
+    if (fscanf(f, "%63s", word) != 1 || strcmp(word, "FERM_TEXT") != 0) {
+        printf("Это не текстовое сохранение!\n");
+        fclose(f);
+        return 0;
+    }
+
+    /* читаем во временного игрока, чтобы не портить старого при ошибке */
+    Player tmp;
+    int relic_eff;
+    int day, hour;
+
+    if (fscanf(f, "%31s", tmp.name) != 1) { fclose(f); return 0; }
+    if (fscanf(f, "%d %d", &tmp.hp, &tmp.max_hp) != 2) { fclose(f); return 0; }
+    if (fscanf(f, "%d %d", &tmp.stamina, &tmp.max_stamina) != 2) { fclose(f); return 0; }
+    if (fscanf(f, "%d", &tmp.gold) != 1) { fclose(f); return 0; }
+    if (fscanf(f, "%d %d", &tmp.x, &tmp.y) != 2) { fclose(f); return 0; }
+    if (fscanf(f, "%d %d", &tmp.attack, &tmp.defense) != 2) { fclose(f); return 0; }
+
+    for (int i = 0; i < INVENTORY_SIZE; i++) {
+        int v;
+        if (fscanf(f, "%d", &v) != 1) { fclose(f); return 0; }
+        tmp.inventory[i] = (ItemType)v;
+    }
+
+    if (fscanf(f, "%d", &relic_eff) != 1) { fclose(f); return 0; }
+    tmp.active_relic.effect = (RelicEffect)relic_eff;
+    if (fscanf(f, "%31s", tmp.active_relic.name) != 1) { fclose(f); return 0; }
+
+    if (fscanf(f, "%d %d %d %d %d",
+        &tmp.stats.total_steps,
+        &tmp.stats.collected_resources,
+        &tmp.stats.heals_collected,
+        &tmp.stats.monsters_killed,
+        &tmp.stats.max_floor) != 5) {
+        fclose(f); return 0;
+    }
+
+    if (fscanf(f, "%d %d",
+        &tmp.stats.max_damage_dealt,
+        &tmp.stats.max_damage_taken) != 2) {
+        fclose(f); return 0;
+    }
+
+    if (fscanf(f, "%lf %lf",
+        &tmp.stats.min_floor_time_sec,
+        &tmp.stats.total_play_time_sec) != 2) {
+        fclose(f); return 0;
+    }
+
+    if (fscanf(f, "%d %d", &day, &hour) != 2) { fclose(f); return 0; }
+
+    if (fscanf(f, "%63s", word) != 1 || strcmp(word, "END") != 0) {
+        printf("Файл повреждён (нет END)!\n");
+        fclose(f);
+        return 0;
+    }
+
+    fclose(f);
+
+    /* всё прочиталось — заменяем игрока */
+    if (gs->player) player_free(gs->player); /* player_free сам печатает статистику */
+
+    gs->player = (Player*)malloc(sizeof(Player));
+    if (!gs->player) return 0;
+    *gs->player = tmp;
+    gs->current_day = day;
+    gs->current_hour = hour;
+
+    printf("Загружено из %s (текст).\n", filename);
     return 1;
 }
 
@@ -134,6 +216,57 @@ int save_bin(const GameState* gs, const char* filename) {
     fwrite(&b, sizeof(SaveBin), 1, f);
     fclose(f);
     printf("Бинарник сохранён в %s\n", filename);
+    return 1;
+}
+
+int load_bin(GameState* gs, const char* filename) {
+    if (!gs) return 0;
+
+    FILE* f = fopen(filename, "rb");
+    if (!f) {
+        printf("Файл %s не найден!\n", filename);
+        return 0;
+    }
+
+    SaveBin b;
+    if (fread(&b, sizeof(SaveBin), 1, f) != 1) {
+        printf("Файл %s повреждён!\n", filename);
+        fclose(f);
+        return 0;
+    }
+    fclose(f);
+
+    if (gs->player) player_free(gs->player);
+
+    gs->player = (Player*)malloc(sizeof(Player));
+    if (!gs->player) return 0;
+
+    Player* p = gs->player;
+    strcpy(p->name, b.name);
+    p->hp = b.hp; p->max_hp = b.max_hp;
+    p->stamina = b.stamina; p->max_stamina = b.max_stamina;
+    p->gold = b.gold;
+    p->x = b.x; p->y = b.y;
+    p->attack = b.attack; p->defense = b.defense;
+    for (int i = 0; i < INVENTORY_SIZE; i++)
+        p->inventory[i] = (ItemType)b.inventory[i];
+    p->active_relic.effect = (RelicEffect)b.relic_effect;
+    strcpy(p->active_relic.name, b.relic_name);
+
+    p->stats.total_steps = b.total_steps;
+    p->stats.collected_resources = b.collected_resources;
+    p->stats.heals_collected = b.heals_collected;
+    p->stats.monsters_killed = b.monsters_killed;
+    p->stats.max_floor = b.max_floor;
+    p->stats.max_damage_dealt = b.max_damage_dealt;
+    p->stats.max_damage_taken = b.max_damage_taken;
+    p->stats.min_floor_time_sec = b.min_floor_time_sec;
+    p->stats.total_play_time_sec = b.total_play_time_sec;
+
+    gs->current_day = b.current_day;
+    gs->current_hour = b.current_hour;
+
+    printf("Загружено из %s (бинарник).\n", filename);
     return 1;
 }
 
