@@ -10,6 +10,7 @@
 #include "player.h"
 #include "utils.h"
 #include "map.h"
+#include "save.h"
 
 static void print_main_menu(const char* name) {
     printf("\n============= Меню (%s) =============\n",

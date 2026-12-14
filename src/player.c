@@ -45,14 +45,14 @@ Player* player_create(void) {
     strcpy(p->active_relic.name, "Нет");
 
     /* НОВОЕ: обнуляем статистику */
-    p->stats.total_steps = 0;
+    p->stats.total_steps         = 0;
     p->stats.collected_resources = 0;
-    p->stats.heals_collected = 0;
-    p->stats.monsters_killed = 0;
-    p->stats.max_floor = 0;
-    p->stats.max_damage_dealt = 0;
-    p->stats.max_damage_taken = 0;
-    p->stats.min_floor_time_sec = 0.0;
+    p->stats.heals_collected     = 0;
+    p->stats.monsters_killed     = 0;
+    p->stats.max_floor           = 0;
+    p->stats.max_damage_dealt    = 0;
+    p->stats.max_damage_taken    = 0;
+    p->stats.min_floor_time_sec  = 0.0;
     p->stats.total_play_time_sec = 0.0;
 
     p->session_start = time(NULL);
@@ -204,10 +204,10 @@ void player_clear_relic(Player* p) {
 void player_print_relic(const Player* p) {
     if (p == NULL) return;
     if (p->active_relic.effect == RELIC_NONE) {
-        printf("Талисман: нет\n");
+        printf("Талисман:      нет\n");
     }
     else {
-        printf("Талисман: %s (%s)\n",
+        printf("Талисман:      %s (%s)\n",
             p->active_relic.name,
             relic_effect_description(p->active_relic.effect));
     }
