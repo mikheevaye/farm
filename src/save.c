@@ -287,8 +287,8 @@ int save_both(const GameState* gs) {
     long bin = get_size(SAVE_BIN_FILE);
 
     printf("\n===== СРАВНЕНИЕ ФОРМАТОВ =====\n");
-    printf("Текстовый %s: %ld байт\n", SAVE_TEXT_FILE, t);
-    printf("Бинарный  %s: %ld байт\n", SAVE_BIN_FILE, b);
+    printf("Текстовый %s: %ld байт\n", SAVE_TEXT_FILE, txt);
+    printf("Бинарный  %s: %ld байт\n", SAVE_BIN_FILE, bxt);
     if (txt > 0 && bin > 0)
         printf("Разница: %ld байт\n", txt - bin);
     printf("===============================\n");
