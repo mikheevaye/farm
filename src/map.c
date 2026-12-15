@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 Map* map_create(int height, int width) {
     Map* m = (Map*)malloc(sizeof(Map));
@@ -238,21 +239,24 @@ void adventure_run(GameState* gs) {
     }
     m->cells[p->y][p->x] = SYM_PLAYER;
 
+    time_t floor_start = time(NULL); /* таймер этажа */
+
     int emergency = 0;
     int total_res = 0, total_mon = 0;
     char last_event[LAST_EVENT_LEN] = "Вы вошли в башню.";
     int next_heal = 1;
 
     while (1) {
-        /* RENDER */
         render(m, p, fe, gs->current_hour, last_event);
 
-        /* INPUT */
         char move;
         printf("Ваш ход: ");
         if (scanf(" %c", &move) != 1) {
             int ch; while ((ch = getchar()) != '\n' && ch != EOF);
             continue;
+        }
+        {
+            int ch; while ((ch = getchar()) != '\n' && ch != EOF);
         }
 
         Direction dir = DIR_NONE;
@@ -276,7 +280,6 @@ void adventure_run(GameState* gs) {
             continue;
         }
 
-        /* UPDATE */
         int nx = p->x, ny = p->y;
         if (dir == DIR_UP)    ny--;
         if (dir == DIR_DOWN)  ny++;
@@ -324,6 +327,8 @@ void adventure_run(GameState* gs) {
         m->under = m->cells[p->y][p->x];
         if (m->under == SYM_PLAYER) m->under = SYM_FLOOR;
         m->cells[p->y][p->x] = SYM_PLAYER;
+
+        p->stats.total_steps++;
 
         p->stamina -= step_stamina_cost(p);
         if (p->stamina < 0) p->stamina = 0;
@@ -374,7 +379,16 @@ void adventure_run(GameState* gs) {
             printf("Вы получили %d золота за этаж %d!\n", reward, m->floor);
             handle_relic_find(p);
 
+            /* Таймер этажа и рекорд */
+            double dt = difftime(time(NULL), floor_start);
+            if (dt > 0 && (p->stats.min_floor_time_sec == 0.0 ||
+                dt < p->stats.min_floor_time_sec))
+                p->stats.min_floor_time_sec = dt;
+            floor_start = time(NULL);
+
             m->floor++;
+            if (m->floor > p->stats.max_floor)
+                p->stats.max_floor = m->floor;
 
             for (int i = 0; i < m->height; i++) free(m->cells[i]);
             free(m->cells);
@@ -427,6 +441,9 @@ void adventure_run(GameState* gs) {
 
     total_res += fe->resources_killed;
     total_mon += fe->monsters_killed;
+
+    if (m->floor > p->stats.max_floor)
+        p->stats.max_floor = m->floor;
 
     if (emergency) {
         int lost = p->gold / 2;

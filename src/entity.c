@@ -1,6 +1,5 @@
 #include "entity.h"
 #include "utils.h"
-#include "player.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -218,7 +217,6 @@ int entity_interact(FloorEntities* fe, int idx, Player* p,
         e->hp -= dmg;
         if (e->hp < 0) e->hp = 0;
 
-        /* --- СТАТИСТИКА: макс. нанесённый урон --- */
         if (dmg > p->stats.max_damage_dealt)
             p->stats.max_damage_dealt = dmg;
 
@@ -245,7 +243,6 @@ int entity_interact(FloorEntities* fe, int idx, Player* p,
             cells[e->y][e->x] = '.';
             e->is_alive = 0;
 
-            /* --- СТАТИСТИКА: добыто ресурсов --- */
             p->stats.collected_resources++;
         }
         return 0;
@@ -259,7 +256,6 @@ int entity_interact(FloorEntities* fe, int idx, Player* p,
         p->stamina += s;
         if (p->stamina > p->max_stamina) p->stamina = p->max_stamina;
 
-        /* --- СТАТИСТИКА: аптечки --- */
         p->stats.heals_collected++;
 
         snprintf(last_event, LAST_EVENT_LEN,
@@ -274,7 +270,6 @@ int entity_interact(FloorEntities* fe, int idx, Player* p,
         e->hp -= dmg_m;
         if (e->hp < 0) e->hp = 0;
 
-        /* --- СТАТИСТИКА: макс. нанесённый урон --- */
         if (dmg_m > p->stats.max_damage_dealt)
             p->stats.max_damage_dealt = dmg_m;
 
@@ -284,7 +279,6 @@ int entity_interact(FloorEntities* fe, int idx, Player* p,
             p->hp -= dmg_p;
             if (p->hp < 0) p->hp = 0;
 
-            /* --- СТАТИСТИКА: макс. полученный урон --- */
             if (dmg_p > p->stats.max_damage_taken)
                 p->stats.max_damage_taken = dmg_p;
         }
@@ -295,7 +289,6 @@ int entity_interact(FloorEntities* fe, int idx, Player* p,
             p->gold += gold;
             fe->monsters_killed++;
 
-            /* --- СТАТИСТИКА: убито монстров --- */
             p->stats.monsters_killed++;
 
             int trophy = 0;
