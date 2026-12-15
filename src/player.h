@@ -59,17 +59,17 @@ typedef struct {
     char        name[MAX_NAME_LEN];
 } Relic;
 
-/* === НОВОЕ для ЛР №7 === */
 typedef struct {
-    int    total_steps;
-    int    collected_resources;
-    int    heals_collected;
-    int    monsters_killed;
-    int    max_floor;
-    int    max_damage_dealt;
-    int    max_damage_taken;
-    double min_floor_time_sec;
-    double total_play_time_sec;
+    int         total_steps;
+    int         collected_resources;
+    int         heals_collected;
+    int         monsters_killed;
+    int         max_floor;
+    int         max_damage_dealt;
+    int         max_damage_taken;
+    double      min_floor_time_sec;
+    double      total_play_time_sec;
+    time_t      session_start;
 } Stats;
 
 typedef struct {
@@ -84,8 +84,8 @@ typedef struct {
     int         defense;
     ItemType    inventory[INVENTORY_SIZE];
     Relic       active_relic;
-    Stats       stats;              /* <-- добавлено */
-    time_t      session_start;      /* <-- для суммарного времени */
+    Stats       stats;
+    time_t      session_start;
 } Player;
 
 Player* player_create(void);

@@ -1,5 +1,6 @@
 #include "entity.h"
 #include "utils.h"
+#include "player.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -217,6 +218,10 @@ int entity_interact(FloorEntities* fe, int idx, Player* p,
         e->hp -= dmg;
         if (e->hp < 0) e->hp = 0;
 
+        /* --- СТАТИСТИКА: макс. нанесённый урон --- */
+        if (dmg > p->stats.max_damage_dealt)
+            p->stats.max_damage_dealt = dmg;
+
         snprintf(last_event, LAST_EVENT_LEN,
             "Рубите %c: -%d прочности (%d/%d).",
             e->symbol, dmg, e->hp, e->max_hp);
@@ -239,6 +244,9 @@ int entity_interact(FloorEntities* fe, int idx, Player* p,
 
             cells[e->y][e->x] = '.';
             e->is_alive = 0;
+
+            /* --- СТАТИСТИКА: добыто ресурсов --- */
+            p->stats.collected_resources++;
         }
         return 0;
     }
@@ -250,6 +258,9 @@ int entity_interact(FloorEntities* fe, int idx, Player* p,
         if (p->hp > p->max_hp) p->hp = p->max_hp;
         p->stamina += s;
         if (p->stamina > p->max_stamina) p->stamina = p->max_stamina;
+
+        /* --- СТАТИСТИКА: аптечки --- */
+        p->stats.heals_collected++;
 
         snprintf(last_event, LAST_EVENT_LEN,
             "Целебный куст: +%d HP, +%d выносливости.", h, s);
@@ -263,11 +274,19 @@ int entity_interact(FloorEntities* fe, int idx, Player* p,
         e->hp -= dmg_m;
         if (e->hp < 0) e->hp = 0;
 
+        /* --- СТАТИСТИКА: макс. нанесённый урон --- */
+        if (dmg_m > p->stats.max_damage_dealt)
+            p->stats.max_damage_dealt = dmg_m;
+
         int dmg_p = 0;
         if (e->hp > 0) {
             dmg_p = dmg_calc(e->attack, p->defense);
             p->hp -= dmg_p;
             if (p->hp < 0) p->hp = 0;
+
+            /* --- СТАТИСТИКА: макс. полученный урон --- */
+            if (dmg_p > p->stats.max_damage_taken)
+                p->stats.max_damage_taken = dmg_p;
         }
 
         if (e->hp <= 0) {
@@ -275,6 +294,9 @@ int entity_interact(FloorEntities* fe, int idx, Player* p,
             if (e->type == ENT_ENT) gold += 15;
             p->gold += gold;
             fe->monsters_killed++;
+
+            /* --- СТАТИСТИКА: убито монстров --- */
+            p->stats.monsters_killed++;
 
             int trophy = 0;
             if (e->drop_item_id > 0 && inv_add(p, e->drop_item_id))
